@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alloy Charge Calculator</title>
+<meta name="claude:search" content="Alloy charge calculator for melting and casting. Enter a base metal, its purity and the required alloy composition; it suggests master alloys and gives the weight of base metal and each master alloy for a 1 kg melt or any casting weight. Clean card layout, similar to a metallurgy charge-calculation sheet.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;
+--bg:#f5f3ee;--card:#fff;--tx:#1f1e1b;--mu:#6d6b64;--bd:#ddd8cc;--ac:#b45309;--acb:#fdf1de;--ok:#15803d;--wr:#b91c1c;--wrb:#fdecec}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#151412;--card:#201f1c;--tx:#ece9e2;--mu:#a09d93;--bd:#3a3832;--ac:#f0a050;--acb:#35291a;--ok:#4ade80;--wr:#f87171;--wrb:#3a1f1f}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#151412;--card:#201f1c;--tx:#ece9e2;--mu:#a09d93;--bd:#3a3832;--ac:#f0a050;--acb:#35291a;--ok:#4ade80;--wr:#f87171;--wrb:#3a1f1f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{max-width:760px;margin:0 auto;padding:20px 14px 60px}
+h1{font-size:1.5rem;margin:8px 0 2px}
+.sub{color:var(--mu);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:14px}
+h2{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ac);margin:0 0 12px}
+h2 span{background:var(--ac);color:var(--card);border-radius:50%;display:inline-block;width:1.5em;height:1.5em;text-align:center;line-height:1.5em;margin-right:6px}
+label{display:block;font-size:.85rem;color:var(--mu);margin-bottom:3px}
+input,select,button{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;max-width:100%}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.g{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.g>div{flex:1 1 150px}.g input,.g select{width:100%}
+.row{display:flex;gap:8px;margin-bottom:8px;align-items:center}
+.row input[data-k=el]{width:90px}.row input[data-k=pct]{width:120px}
+button{cursor:pointer}button:hover{border-color:var(--ac)}
+.pri{background:var(--ac);color:var(--card);border-color:var(--ac);font-weight:600}
+.x{padding:6px 10px;color:var(--mu)}
+.hint{color:var(--mu);font-size:.85rem;margin:6px 0}
+.tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tabs label{display:flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:8px;padding:8px 12px;color:var(--tx);margin:0;cursor:pointer}
+.tabs label:has(input:checked){border-color:var(--ac);background:var(--acb)}
+.sg{display:grid;grid-template-columns:70px 1fr;gap:8px;align-items:center;margin-bottom:8px}
+.sg select,.sg input{width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:5px 10px;border-radius:99px;font-size:.88rem}
+.chip.on{background:var(--ac);color:var(--card);border-color:var(--ac)}
+.msg{border-radius:8px;padding:8px 12px;margin:8px 0;font-size:.9rem;background:var(--wrb);color:var(--wr)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin:6px 0 16px}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--bd);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:.8rem;color:var(--mu);font-weight:600}
+tr.t td{font-weight:700;border-top:2px solid var(--tx)}
+.big{font-weight:700;color:var(--ac)}
+h3{font-size:1rem;margin:14px 0 0}
+.row select{flex:1 1 220px;min-width:0}.eff{font-size:.82rem;color:var(--mu);margin:-2px 0 12px 2px;line-height:1.45}.eff b{color:var(--tx)}
+.calc{width:100%;padding:14px;font-size:1.05rem;margin:0 0 14px}
+.ok{color:var(--ok)}.notes{color:var(--mu);font-size:.85rem;padding-left:18px}
+</style>
+</head>
+<body>
+<div id="app">
+<h1>Alloy Charge Calculator</h1>
+<p class="sub">Compositional control for melting &amp; casting: how many grams of base metal and master alloys go into the furnace.</p>
+
+<div class="card"><h2><span>1</span>Base metal</h2>
+<div class="g">
+<div><label for="base">Base metal</label><select id="base" data-s="base"></select></div>
+<div id="oth" hidden><label for="other">Base element</label><select id="other"></select></div>
+<div><label for="purity">Purity (%)</label><input id="purity" type="number" step="0.001" min="90" max="100"></div>
+</div></div>
+
+<div class="card"><h2><span>2</span>Required alloy composition (wt %)</h2>
+<div class="g" style="margin-bottom:12px"><div><label for="preset">Standard alloy preset (optional)</label><select id="preset"></select></div></div>
+<div id="rows"></div>
+<button data-a="add">+ Add element</button> <span class="hint">pick it from the periodic table, then enter wt %</span>
+<div id="info" class="hint"></div></div>
+
+<div class="card"><h2><span>3</span>Master alloys</h2>
+<div class="tabs">
+<label><input type="radio" name="mode" value="suggest"> Suggest for me</label>
+<label><input type="radio" name="mode" value="manual"> I will choose</label></div>
+<div id="master"></div></div>
+
+<div class="card"><h2><span>4</span>Melt losses (optional)</h2>
+<label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" id="recOn"> Compensate for burn-off of volatile elements (Mg, Zn, Sr, P …)</label>
+<div id="rec"></div></div>
+
+<div class="card"><h2><span>5</span>Casting weight</h2>
+<div class="g"><div style="max-width:220px"><label for="W">Weight of casting (g)</label><input id="W" type="number" min="1" step="any"></div></div>
+<p class="hint">Results are always shown for 1000 g (1 kg). If you enter another weight, a second table is added.</p></div>
+
+<button class="pri calc" id="go">Calculate</button>
+<div class="card" id="res"><h2>Result</h2><div id="stale" class="msg" hidden>Inputs changed – press Calculate to update the result.</div><div id="out"><p class="hint">Fill in the inputs above, then press Calculate.</p></div>
+<button id="copy" style="margin-top:8px">Copy report</button> <span id="cm" class="hint"></span></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const PT={};("H Hydrogen 1.008|He Helium 4.0026|Li Lithium 6.94|Be Beryllium 9.0122|B Boron 10.81|C Carbon 12.011|N Nitrogen 14.007|O Oxygen 15.999|F Fluorine 18.998|Ne Neon 20.180|Na Sodium 22.990|Mg Magnesium 24.305|Al Aluminium 26.982|Si Silicon 28.085|P Phosphorus 30.974|S Sulfur 32.06|Cl Chlorine 35.45|Ar Argon 39.948|K Potassium 39.098|Ca Calcium 40.078|Sc Scandium 44.956|Ti Titanium 47.867|V Vanadium 50.942|Cr Chromium 51.996|Mn Manganese 54.938|Fe Iron 55.845|Co Cobalt 58.933|Ni Nickel 58.693|Cu Copper 63.546|Zn Zinc 65.38|Ga Gallium 69.723|Ge Germanium 72.630|As Arsenic 74.922|Se Selenium 78.971|Br Bromine 79.904|Kr Krypton 83.798|Rb Rubidium 85.468|Sr Strontium 87.62|Y Yttrium 88.906|Zr Zirconium 91.224|Nb Niobium 92.906|Mo Molybdenum 95.95|Tc Technetium 98|Ru Ruthenium 101.07|Rh Rhodium 102.91|Pd Palladium 106.42|Ag Silver 107.87|Cd Cadmium 112.41|In Indium 114.82|Sn Tin 118.71|Sb Antimony 121.76|Te Tellurium 127.60|I Iodine 126.90|Xe Xenon 131.29|Cs Caesium 132.91|Ba Barium 137.33|La Lanthanum 138.91|Ce Cerium 140.12|Pr Praseodymium 140.91|Nd Neodymium 144.24|Pm Promethium 145|Sm Samarium 150.36|Eu Europium 151.96|Gd Gadolinium 157.25|Tb Terbium 158.93|Dy Dysprosium 162.50|Ho Holmium 164.93|Er Erbium 167.26|Tm Thulium 168.93|Yb Ytterbium 173.05|Lu Lutetium 174.97|Hf Hafnium 178.49|Ta Tantalum 180.95|W Tungsten 183.84|Re Rhenium 186.21|Os Osmium 190.23|Ir Iridium 192.22|Pt Platinum 195.08|Au Gold 196.97|Hg Mercury 200.59|Tl Thallium 204.38|Pb Lead 207.2|Bi Bismuth 208.98|Po Polonium 209|At Astatine 210|Rn Radon 222|Fr Francium 223|Ra Radium 226|Ac Actinium 227|Th Thorium 232.04|Pa Protactinium 231.04|U Uranium 238.03|Np Neptunium 237|Pu Plutonium 244|Am Americium 243|Cm Curium 247|Bk Berkelium 247|Cf Californium 251|Es Einsteinium 252|Fm Fermium 257|Md Mendelevium 258|No Nobelium 259|Lr Lawrencium 266|Rf Rutherfordium 267|Db Dubnium 268|Sg Seaborgium 269|Bh Bohrium 270|Hs Hassium 277|Mt Meitnerium 278|Ds Darmstadtium 281|Rg Roentgenium 282|Cn Copernicium 285|Nh Nihonium 286|Fl Flerovium 289|Mc Moscovium 290|Lv Livermorium 293|Ts Tennessine 294|Og Oganesson 294").split("|").forEach((x,i)=>{const p=x.split(" ");PT[p[0]]=[p[1],i+1,+p[2]]});
+const EL=new Set(Object.keys(PT));
+const elOpts=sel=>'<option value="">— select element —</option>'+Object.keys(PT).map(k=>`<option value="${k}"${k===sel?" selected":""}>${PT[k][1]} · ${k} · ${PT[k][0]}</option>`).join("");
+const RE="Rare earth: precipitation strengthening and better creep resistance in Mg alloys; improves castability.";
+const EFF={Si:"Improves fluidity and castability, lowers shrinkage and the melting range, raises hardness and wear resistance. Too much gives coarse, brittle primary Si.",
+Mg:"Solid-solution strengthener, lowers density; with Si forms Mg₂Si for age hardening. Oxidises and burns off readily, so add last.",
+Cu:"Raises strength and hardness (Al₂Cu precipitates); lowers corrosion resistance and hot-tear resistance in Al.",
+Zn:"With Mg gives MgZn₂ strengthening in 7xxx Al; forms brass with Cu. Volatile, so expect some melt loss.",
+Mn:"Neutralises harmful Fe needles, refines grain and improves elevated-temperature strength.",
+Ti:"Grain refiner (best together with B as TiB₂): finer, more uniform as-cast structure and fewer hot tears.",
+Fe:"An unwanted impurity in most Al alloys (brittle needles); a useful strengthener in Al-bronze and steels.",
+Ni:"Raises high-temperature strength and hardness, lowers thermal expansion.",
+Cr:"Controls grain structure and improves stress-corrosion resistance.",
+Sr:"Modifies eutectic Si to a fibrous form, improving ductility; raises gas-porosity risk. Fades with hold time.",
+Zr:"Grain refiner; Al₃Zr dispersoids resist recrystallisation. In Mg it is the strongest grain refiner.",
+Sn:"Bearing/anti-friction quality in Al; strength and corrosion resistance in bronze.",Pb:"Improves machinability (low-melting phase); environmental restrictions apply.",
+Bi:"Improves machinability; forms a low-melting phase.",Be:"Protective film that reduces oxidation of Al-Mg and Mg melts. Toxic: handle with care.",
+Li:"Lowers density and raises stiffness; very reactive in the melt.",Ca:"Deoxidiser and grain refiner; in Mg improves creep and ignition resistance.",
+Ag:"Aids age hardening with Mg and Cu; improves strength.",Sc:"Powerful grain refiner and strengthener (Al₃Sc).",V:"Grain refinement and high-temperature stability.",
+B:"Grain refinement with Ti (TiB₂).",P:"Deoxidiser in Cu; refines primary Si in hypereutectic Al-Si.",
+Al:"In Mg: strengthens and improves castability. In Cu: aluminium bronze with excellent corrosion resistance. In Zn: strength.",
+Y:RE,Nd:RE,Gd:RE,Ce:RE,La:RE,Co:"Raises high-temperature strength and hardness."};
+const nz=s=>s.trim().charAt(0).toUpperCase()+s.trim().slice(1).toLowerCase();
+const BASES={Al:["Aluminium",99.7],Cu:["Copper",99.95],Mg:["Magnesium",99.9],Zn:["Zinc",99.95],Other:["Other metal",99.9]};
+// name|used for|rank|note  (nominal compositions: check supplier certificate)
+const DB=`Al-50Cu|Al|1|Copper hardener
+Al-33Cu|Al|2|Copper hardener, lower melting
+Al-10Mn|Al,Mg|1|Manganese hardener
+Al-20Mn|Al,Mg|2|Manganese hardener
+Al-20Si|Al|1|Silicon hardener
+Al-10Sr|Al|1|Eutectic Si modifier
+Al-10Ti|Al|1|Ti hardener / grain refiner
+Al-5Ti|Al|2|Ti hardener
+Al-5Ti-1B|Al|3|Grain refiner (adds Ti + B)
+Al-4B|Al|1|Boron hardener
+Al-20Ni|Al|1|Nickel hardener
+Al-10Fe|Al|1|Iron hardener
+Al-10Cr|Al|1|Chromium hardener
+Al-5Zr|Al|1|Zirconium hardener
+Al-10Zr|Al|2|Zirconium hardener
+Al-10V|Al|1|Vanadium hardener
+Al-5Be|Al|1|Beryllium (toxic, handle with care)
+Al-2Sc|Al|1|Scandium hardener
+Al-10Co|Al|1|Cobalt hardener
+Al-10Ce|Al|1|Cerium hardener
+Cu-15P|Cu|1|Phosphor copper
+Cu-10P|Cu|2|Phosphor copper
+Cu-10Si|Cu|1|Silicon hardener
+Cu-30Mn|Cu|1|Manganese hardener
+Cu-10Fe|Cu|1|Iron hardener
+Cu-10Cr|Cu|1|Chromium hardener
+Cu-50Zr|Cu|1|Zirconium hardener
+Cu-4Be|Cu|1|Beryllium (toxic, handle with care)
+Cu-10Mg|Cu|1|Magnesium hardener
+Cu-10Co|Cu|1|Cobalt hardener
+Mg-30Zr|Mg|1|Zirconium grain refiner
+Mg-25Nd|Mg|1|Neodymium hardener
+Mg-30Gd|Mg|1|Gadolinium hardener
+Mg-30Y|Mg|1|Yttrium hardener
+Mg-20Ca|Mg|1|Calcium hardener
+Mg-20Sr|Mg|1|Strontium hardener`.split("\n").map(l=>{const p=l.split("|");return{id:p[0],bases:p[1].split(","),rank:+p[2],note:p[3]}});
+const PUREP={Mg:99.9,Zn:99.9,Cu:99.9,Si:98.5,Sn:99.9,Ni:99.5,Ag:99.9,Al:99.7,Pb:99.9,Bi:99.9};
+const PFIRST=new Set(["Mg","Zn","Sn","Ag","Pb","Bi","Al","Cu"]);
+const REC={Al:{Mg:95,Zn:95,Sr:90,Li:85,Ca:85,Be:90},Cu:{Zn:95,P:80,Mg:70,Al:95,Si:90,Zr:80,Cr:85,Be:90},Mg:{Zn:98,Al:98,Mn:85,Zr:60,Ca:90},Zn:{Mg:90,Al:98}};
+const PRE={Al:{"A356 (Al-7Si-0.35Mg)":{Si:7,Mg:.35,Ti:.1},"A413 / LM6 (Al-12Si)":{Si:12},"A319 (Al-6Si-3.5Cu)":{Si:6,Cu:3.5},"2024":{Cu:4.4,Mg:1.5,Mn:.6},"5083":{Mg:4.5,Mn:.7,Cr:.15},"6061":{Mg:1,Si:.6,Cu:.28,Cr:.2},"7075":{Zn:5.6,Mg:2.5,Cu:1.6,Cr:.23}},
+Cu:{"Brass 70/30":{Zn:30},"Tin bronze (Cu-10Sn)":{Sn:10},"Al bronze (Cu-10Al-4Fe)":{Al:10,Fe:4},"CuCrZr":{Cr:.8,Zr:.1}},
+Mg:{"AZ31B":{Al:3,Zn:1,Mn:.3},"AZ91D":{Al:9,Zn:.7,Mn:.2},"WE43":{Y:4,Nd:2.25,Zr:.5}},
+Zn:{"Zamak 3":{Al:4,Mg:.04},"Zamak 5":{Al:4,Cu:1,Mg:.05},"ZA-8":{Al:8.4,Cu:1,Mg:.023}}};
+
+const S={base:"Al",other:"",purity:99.7,targets:[{el:"Si",pct:7},{el:"Mg",pct:.35},{el:"Ti",pct:.1}],mode:"suggest",choice:{},manual:new Set(),customs:[],recOn:false,rec:{},W:1000,err:""};
+const bsym=()=>S.base==="Other"?nz(S.other):S.base;
+
+function parseMat(t){t=t.trim();
+ let m=t.match(/^([A-Za-z]{1,2})(?:\s+(\d+(?:\.\d+)?)\s*%?)?$/);
+ if(m&&!t.includes("-")){const el=nz(m[1]);if(!EL.has(el))throw Error("“"+m[1]+"” is not an element symbol");
+  const p=m[2]?+m[2]:(PUREP[el]||99.5);if(p<50||p>100)throw Error("Purity must be 50–100 %");
+  return{name:"Pure "+el+" ("+p+"%)",comp:{[el]:p},pure:1}}
+ const parts=t.replace(/\s/g,"").split("-"),b=nz(parts[0]);
+ if(parts.length<2||!EL.has(b))throw Error("Use a form like Al-50Cu, Al-5Ti-1B or Mg 99.5");
+ const comp={},nm=[b];
+ for(const p of parts.slice(1)){const q=p.match(/^(\d+(?:\.\d+)?)([A-Za-z]{1,2})$/);
+  if(!q||!EL.has(nz(q[2])))throw Error("Can’t read “"+p+"” – use e.g. Al-50Cu");
+  const e=nz(q[2]);comp[e]=(comp[e]||0)+ +q[1];nm.push(+q[1]+e)}
+ const rest=100-Object.values(comp).reduce((a,c)=>a+c,0);if(rest<=0)throw Error("Additions total 100 % or more");
+ comp[b]=(comp[b]||0)+rest;return{name:nm.join("-"),comp}}
+
+function catalogue(base){const o=DB.filter(d=>d.bases.includes(base)).map(d=>({id:d.id,m:parseMat(d.id),note:d.note}));
+ Object.keys(PUREP).filter(e=>e!==base).sort().forEach(e=>o.push({id:e,m:parseMat(e),note:"Pure metal addition"}));return o}
+function cands(el,base,T){const f=[];
+ DB.forEach(d=>{if(!d.bases.includes(base))return;const m=parseMat(d.id);
+  if(m.comp[el]&&Object.keys(m.comp).every(x=>x===base||T[x]))f.push({id:d.id,m,note:d.note,r:d.rank,p:0})});
+ if(PUREP[el]&&el!==base)f.push({id:el,m:parseMat(el),note:"Pure metal addition",r:PFIRST.has(el)?1:2,p:1});
+ return f.sort((a,b)=>a.r-b.r||a.p-b.p)}
+
+function gs(M,v){const n=v.length,A=M.map((r,i)=>[...r,v[i]]);
+ for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];
+  if(Math.abs(A[c][c])<1e-18)continue;
+  for(let r=0;r<n;r++)if(r!==c){const f=A[r][c]/A[c][c];for(let k=c;k<=n;k++)A[r][k]-=f*A[c][k]}}
+ return A.map((r,i)=>Math.abs(r[i])>1e-18?r[n]/r[i]:0)}
+function nnls(A,b){const n=A[0].length;let act=[...Array(n).keys()];
+ while(act.length){const M=act.map(i=>act.map(j=>A.reduce((s,r)=>s+r[i]*r[j],0)+(i===j?1e-9:0)));
+  const v=act.map(i=>A.reduce((s,r,k)=>s+r[i]*b[k],0)),sol=gs(M,v);let mi=-1,mv=-1e-12;
+  sol.forEach((s,k)=>{if(s<mv){mv=s;mi=k}});
+  if(mi<0){const x=Array(n).fill(0);act.forEach((i,k)=>x[i]=Math.max(sol[k],0));return x}act.splice(mi,1)}
+ return Array(n).fill(0)}
+
+function targets(){const t={},errs=[];const b=bsym();
+ S.targets.forEach(r=>{if(!r.el&&!r.pct)return;const e=nz(r.el||"");
+  if(!EL.has(e))return errs.push("“"+(r.el||"?")+"” is not an element symbol");
+  if(e===b)return errs.push(e+" is the base metal – it is the balance");
+  if(!(r.pct>0))return;t[e]=r.pct});
+ const tot=Object.values(t).reduce((a,c)=>a+c,0);if(tot>=100)errs.push("Total alloying content must be below 100 %");
+ return{t,errs,tot}}
+
+function sug(T,b){const mats=[],rows=[];
+ for(const el in T){const c=cands(el,b,T);const cov=mats.find(m=>m.comp[el]&&el!==b);
+  if(cov){rows.push({el,cov:cov.name});continue}
+  let m=null,sel=null;
+  if(c.length){sel=c.find(x=>x.id===S.choice[el])?S.choice[el]:c[0].id;m=parseMat(sel)}
+  else if(S.choice[el]){try{m=parseMat(S.choice[el])}catch(e){}}
+  rows.push({el,c,sel});if(m&&!mats.some(x=>x.name===m.name))mats.push(m)}
+ return{mats,rows}}
+function getMats(T,b){if(S.mode==="suggest")return sug(T,b).mats;
+ return[...S.manual].map(id=>{try{return parseMat(id)}catch(e){return null}}).filter(Boolean)}
+
+const opt=(v,t,s)=>`<option value="${v}"${s?" selected":""}>${t}</option>`;
+function buildStatic(){
+ $("#base").innerHTML=Object.keys(BASES).map(k=>opt(k,BASES[k][0]+(k==="Other"?"":" ("+k+")"),k===S.base)).join("");
+ $("#oth").hidden=S.base!=="Other";$("#other").innerHTML=elOpts(S.other);$("#purity").value=S.purity;$("#W").value=S.W;$("#recOn").checked=S.recOn;
+ document.querySelector(`input[name=mode][value=${S.mode}]`).checked=true;
+ const p=PRE[S.base]||{};$("#preset").innerHTML=opt("","— enter manually —")+Object.keys(p).map(k=>opt(k,k)).join("");
+ $("#preset").disabled=!Object.keys(p).length;buildRows()}
+function buildRows(){$("#rows").innerHTML=S.targets.map((r,i)=>`<div class="rw"><div class="row"><select data-k="el" data-i="${i}" aria-label="Element">${elOpts(nz(r.el||""))}</select><input data-k="pct" data-i="${i}" type="number" step="any" min="0" value="${r.pct||""}" placeholder="wt %" aria-label="wt percent"><button class="x" data-a="del" data-i="${i}" aria-label="Remove">✕</button></div><div class="eff" data-i="${i}"></div></div>`).join("");refresh()}
+function atomic(T,b){const bal=100-Object.values(T).reduce((a,c)=>a+c,0),m={};let tm=0;for(const e in T){m[e]=T[e]/PT[e][2];tm+=m[e]}if(PT[b]){m[b]=bal/PT[b][2];tm+=m[b]}return{m,tm}}
+function updEff(T,b){const{m,tm}=atomic(T,b);document.querySelectorAll(".eff").forEach(d=>{const r=S.targets[+d.dataset.i],e=r&&nz(r.el||"");
+ if(!e||!PT[e]){d.innerHTML="";return}const[nm,Z,M]=PT[e];let h=`<b>${nm}</b> · atomic no. Z = ${Z} · molar mass ${M} g/mol`;
+ if(T[e]&&tm)h+=` · ${T[e]} wt % = <b>${(m[e]/tm*100).toFixed(3)} at %</b> · ${(T[e]*10/M).toFixed(2)} mol per kg of alloy`;
+ if(EFF[e])h+=`<br>${EFF[e]}`;d.innerHTML=h})}
+let calced=false;function stale(){if(calced)$("#stale").hidden=false}
+
+function refresh(){const b=bsym(),{t,errs,tot}=targets();
+ $("#info").innerHTML=Object.keys(t).length?`Total alloying: <b>${+tot.toFixed(4)} %</b> &nbsp;|&nbsp; ${b||"Base"} balance: <b>${+(100-tot).toFixed(4)} %</b>`:"Add the alloying elements and their wt %.";
+ if(errs.length)$("#info").innerHTML+=errs.map(e=>`<div class="msg">${e}</div>`).join("");
+ buildMaster(t,b);buildRec(t,b);updEff(t,b);stale()}
+
+function buildMaster(T,b){let h="";
+ if(!b){$("#master").innerHTML='<p class="hint">Enter the base metal symbol first.</p>';return}
+ if(S.mode==="suggest"){const r=sug(T,b).rows;
+  if(!r.length)h='<p class="hint">Enter a target composition to get suggestions.</p>';
+  h+=`<p class="hint">Recommended master alloy is pre-selected for each element. Change it if you prefer another.</p>`;
+  r.forEach(x=>{h+=`<div class="sg"><b>${x.el}</b>`;
+   if(x.cov)h+=`<span class="hint">supplied by ${x.cov}</span>`;
+   else if(x.c.length)h+=`<select data-ch="${x.el}" aria-label="Master alloy for ${x.el}">${x.c.map((c,i)=>opt(c.id,c.m.name+" — "+c.note+(i?"":" (recommended)"),c.id===x.sel)).join("")}</select>`;
+   else h+=`<input data-ch="${x.el}" value="${S.choice[x.el]||""}" placeholder="No catalogue entry – type e.g. ${b}-10${x.el}">`;
+   h+="</div>"})}
+ else{const items=catalogue(b),ids=new Set(items.map(i=>i.id));
+  const all=[...items.map(i=>({id:i.id,n:i.m.name,t:i.note})),...S.customs.filter(c=>!ids.has(c)).map(c=>({id:c,n:parseMat(c).name,t:"Custom"}))];
+  h=`<div class="chips">${all.map(a=>`<button class="chip${S.manual.has(a.id)?" on":""}" data-a="chip" data-id="${a.id}" title="${a.t}" aria-pressed="${S.manual.has(a.id)}">${a.n}</button>`).join("")}</div>
+  <div class="g" style="margin-top:12px"><div><label for="cust">Custom master alloy (e.g. Al-45Cu, Al-5Ti-1B, Mg 99.5)</label><input id="cust"></div><div style="flex:0 0 auto"><button data-a="cust">Add</button></div></div><div id="cerr" class="hint"></div>`;
+  const miss=Object.keys(T).filter(e=>!getMats(T,b).some(m=>m.comp[e]));
+  if(miss.length&&Object.keys(T).length)h+=`<div class="msg">Nothing selected supplies: ${miss.join(", ")} <button data-a="fill" style="margin-left:8px">Add recommended</button></div>`}
+ $("#master").innerHTML=h}
+function buildRec(T,b){const el=Object.keys(T);
+ $("#rec").innerHTML=S.recOn?`<p class="hint">Typical values are pre-filled; adjust to your furnace practice.</p><div class="g">${el.map(e=>`<div style="max-width:130px"><label>${e} recovery %</label><input type="number" min="1" max="100" step="any" data-rec="${e}" value="${S.rec[e]??(REC[b]?.[e]??100)}"></div>`).join("")}</div>`:""}
+
+const fw=(g,W)=>g.toLocaleString("en-US",{minimumFractionDigits:W<100?3:2,maximumFractionDigits:W<100?3:2});
+function tbl(W,lab,bf,mats,x){let r=`<h3>Charge for a ${+W.toFixed(3)} g melt${W===1000?" (1 kg)":""}</h3><div class="tw"><table><tr><th>Material</th><th>Weight (g)</th><th>% of charge</th></tr>
+<tr><td>${lab}</td><td class="big">${fw(bf*W,W)}</td><td>${(bf*100).toFixed(2)}%</td></tr>`;
+ mats.map((m,i)=>[m,x[i]]).sort((a,c)=>c[1]-a[1]).forEach(([m,v])=>{if(v>1e-9)r+=`<tr><td>${m.name}</td><td class="big">${fw(v*W,W)}</td><td>${(v*100).toFixed(2)}%</td></tr>`});
+ return r+`<tr class="t"><td>Total</td><td>${fw(W,W)}</td><td>100.00%</td></tr></table></div>`}
+
+function calc(){const b=bsym(),out=$("#out"),{t:T,errs}=targets(),els=Object.keys(T);
+ if(!b||!EL.has(b))return out.innerHTML='<p class="hint">Enter a valid base metal.</p>';
+ if(!(S.purity>=50&&S.purity<=100))return out.innerHTML='<div class="msg">Purity must be between 50 and 100 %.</div>';
+ if(!els.length||errs.length)return out.innerHTML='<p class="hint">Complete the composition above to see the charge.</p>';
+ const mats=getMats(T,b);if(!mats.length)return out.innerHTML='<p class="hint">Select at least one master alloy.</p>';
+ const W=S.W>0?S.W:1000,rec={};if(S.recOn)els.forEach(e=>rec[e]=(S.rec[e]??(REC[b]?.[e]??100))/100);
+ const A=els.map(e=>mats.map(m=>(m.comp[e]||0)/100*(rec[e]??1))),x=nnls(A,els.map(e=>T[e]/100));
+ const bf=1-x.reduce((a,c)=>a+c,0);
+ if(bf<0)return out.innerHTML='<div class="msg">The master alloys needed exceed the total charge – this composition can’t be reached with the selected materials.</div>';
+ const kept={};let imp=bf*(1-S.purity/100);
+ mats.forEach((m,j)=>{for(const e in m.comp)kept[e]=(kept[e]||0)+x[j]*m.comp[e]/100*(rec[e]??1);imp+=x[j]*Math.max(0,1-Object.values(m.comp).reduce((a,c)=>a+c,0)/100)});
+ kept[b]=(kept[b]||0)+bf*S.purity/100;
+ const lab=(BASES[S.base][0]==="Other metal"?b:BASES[S.base][0])+" "+S.purity+"% ingot",warn=[];
+ let h=tbl(1000,lab,bf,mats,x);if(Math.abs(W-1000)>1e-9)h+=tbl(W,lab,bf,mats,x);
+ const mol={};let tm=0;for(const e in kept)if(PT[e]){mol[e]=kept[e]/PT[e][2];tm+=mol[e]}const at=e=>PT[e]&&tm?(mol[e]/tm*100).toFixed(3):"–";
+ h+=`<h3>Expected composition of the casting (wt % and at %)</h3><div class="tw"><table><tr><th>Element</th><th>Target</th><th>Expected wt %</th><th>Expected at %</th><th>Diff.</th></tr>`;
+ let worst=0;els.forEach(e=>{const g=(kept[e]||0)*100,d=g-T[e];worst=Math.max(worst,Math.abs(d));
+  h+=`<tr><td>${e}</td><td>${T[e]}</td><td>${g.toFixed(3)}</td><td>${at(e)}</td><td class="${Math.abs(d)<5e-4?"ok":""}">${Math.abs(d)<5e-4?"✓":(d>0?"+":"")+d.toFixed(3)}</td></tr>`});
+ for(const e in kept)if(!T[e]&&e!==b){h+=`<tr><td>${e} (extra)</td><td>–</td><td>${(kept[e]*100).toFixed(3)}</td><td>${at(e)}</td><td></td></tr>`;warn.push(`The selected master alloys also introduce ${e} (${(kept[e]*100).toFixed(3)} wt %), which is not in your target.`)}
+ h+=`<tr><td>${b} (balance)</td><td>${(100-Object.values(T).reduce((a,c)=>a+c,0)).toFixed(3)}</td><td>${(kept[b]*100).toFixed(3)}</td><td>${at(b)}</td><td></td></tr><tr><td>Impurities</td><td></td><td>${(imp*100).toFixed(3)}</td><td></td><td></td></tr></table></div>`;
+ if(worst>5e-4)warn.push("The target can’t be matched exactly with this selection (e.g. one alloy supplies two elements in a fixed ratio). Try different master alloys.");
+ mats.forEach((m,j)=>{if(x[j]<=1e-9)warn.push(m.name+" is not needed for this composition (0 g).")});
+ for(const e of els)if(mats.filter(m=>m.comp[e]).length>1&&S.mode==="manual"){warn.push(e+" is supplied by more than one selected material; the program uses the minimum total weight. Keep only one if you want a specific one.");break}
+ h+=warn.map(w=>`<div class="msg">${w}</div>`).join("");
+ const ef=els.filter(e=>EFF[e]).map(e=>`<li><b>${e}</b> (Z ${PT[e][1]}, ${PT[e][2]} g/mol): ${EFF[e]}</li>`).join("");if(ef)h+=`<h3>Effect of the alloying elements</h3><ul class="notes">${ef}</ul>`;
+ h+=`<ul class="notes"><li>Master-alloy compositions are nominal – use your supplier’s certificate.</li><li>Add volatile or oxidising metals (Mg, Zn, Li, Sr) last, stir, skim/degas, then take a spectro sample and trim before pouring.</li><li>Melt-loss compensation is an estimate. The charge total equals the casting weight, so add runner, riser and dross allowance yourself.</li></ul>`;
+ out.innerHTML=h}
+
+const app=$("#app");
+app.addEventListener("input",e=>{const t=e.target,d=t.dataset;
+ if(t.id==="purity"){S.purity=+t.value;stale()}
+ else if(t.id==="other"){S.other=t.value;refresh()}
+ else if(d.k){S.targets[d.i][d.k]=d.k==="pct"?+t.value:t.value;refresh()}
+ else if(d.rec!==undefined){S.rec[d.rec]=+t.value;stale()}
+ else if(t.id==="W"){S.W=+t.value;stale()}
+ else if(d.ch){S.choice[d.ch]=t.value;stale()}});
+app.addEventListener("change",e=>{const t=e.target;
+ if(t.id==="base"){S.base=t.value;S.purity=BASES[t.value][1];S.choice={};S.manual=new Set();S.customs=[];buildStatic()}
+ else if(t.id==="preset"&&t.value){const p=PRE[S.base][t.value];S.targets=Object.keys(p).map(k=>({el:k,pct:p[k]}));S.choice={};buildRows()}
+ else if(t.name==="mode"){S.mode=t.value;refresh()}
+ else if(t.id==="recOn"){S.recOn=t.checked;refresh()}});
+app.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t)return;const a=t.dataset.a,d=t.dataset;
+ if(a==="add"){S.targets.push({el:"",pct:0});buildRows()}
+ else if(a==="del"){S.targets.splice(+d.i,1);buildRows()}
+ else if(a==="chip"){S.manual.has(d.id)?S.manual.delete(d.id):S.manual.add(d.id);refresh()}
+ else if(a==="cust"){try{const m=parseMat($("#cust").value);const id=$("#cust").value.trim();S.customs.push(id);S.manual.add(id);refresh()}catch(er){$("#cerr").textContent=er.message}}
+ else if(a==="fill"){const b=bsym(),{t:T}=targets();Object.keys(T).forEach(el=>{if(!getMats(T,b).some(m=>m.comp[el])){const c=cands(el,b,T);if(c.length)S.manual.add(c[0].id)}});refresh()}});
+$("#copy").onclick=async()=>{try{await navigator.clipboard.writeText($("#out").innerText);$("#cm").textContent="Copied."}catch(e){$("#cm").textContent="Copy isn’t available here – select the text manually."}};
+$("#go").onclick=()=>{calced=true;$("#stale").hidden=true;calc();$("#res").scrollIntoView({behavior:"smooth"})};
+buildStatic();
+</script>
+</body>
+</html>
